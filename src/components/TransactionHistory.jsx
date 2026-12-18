@@ -3,28 +3,33 @@ import SearchBar from "./SearchBar";
 import TransactionFilter from "./TransactionFilter";
 import TransactionList from "./TransactionList";
 
+const initialFilters = {
+  type: "all",
+  category: "all",
+  month: "all",
+  year: "all",
+  sort: "newest",
+};
+
 function TransactionHistory({ transactions, onEdit, onDelete }) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [filters, setFilters] = useState({
-    type: "all",
-    category: "all",
-    month: "all",
-    year: "all",
-    sort: "newest",
-  });
+  const [filters, setFilters] = useState(initialFilters);
 
   const filteredTransactions = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase();
 
     return [...transactions]
       .filter((item) => {
-        const matchesSearch = item.title.toLowerCase().includes(keyword) || (item.note || "").toLowerCase().includes(keyword);
+        const title = String(item.title || "").toLowerCase();
+        const note = String(item.note || "").toLowerCase();
+
+        const matchesSearch = title.includes(keyword) || note.includes(keyword);
 
         const matchesType = filters.type === "all" || item.type === filters.type;
 
         const matchesCategory = filters.category === "all" || item.category === filters.category;
 
-        const [year, month] = item.date.split("-");
+        const [year = "", month = ""] = String(item.date || "").split("-");
 
         const matchesMonth = filters.month === "all" || month === filters.month;
 
@@ -32,8 +37,19 @@ function TransactionHistory({ transactions, onEdit, onDelete }) {
 
         return matchesSearch && matchesType && matchesCategory && matchesMonth && matchesYear;
       })
-      .sort((a, b) => (filters.sort === "newest" ? b.date.localeCompare(a.date) || b.id - a.id : a.date.localeCompare(b.date) || a.id - b.id));
+      .sort((a, b) => {
+        const comparison = String(a.date || "").localeCompare(String(b.date || ""));
+
+        const result = comparison || Number(a.id || 0) - Number(b.id || 0);
+
+        return filters.sort === "newest" ? -result : result;
+      });
   }, [transactions, searchTerm, filters]);
+
+  function resetFilters() {
+    setSearchTerm("");
+    setFilters({ ...initialFilters });
+  }
 
   return (
     <section className="history-section">
@@ -48,7 +64,13 @@ function TransactionHistory({ transactions, onEdit, onDelete }) {
 
         <SearchBar searchTerm={searchTerm} onSearch={setSearchTerm} />
 
-        <TransactionFilter filters={filters} onFilterChange={setFilters} />
+        <TransactionFilter filters={filters} onFilterChange={setFilters} transactions={transactions} />
+
+        <div className="form-actions">
+          <button type="button" className="button button-secondary" onClick={resetFilters}>
+            Reset Pencarian & Filter
+          </button>
+        </div>
 
         <div className="filter-result">
           Menampilkan {filteredTransactions.length} dari {transactions.length} transaksi
