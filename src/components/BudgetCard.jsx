@@ -1,7 +1,10 @@
+
 function BudgetCard({ budget, monthlyExpense, month }) {
-  const limit = budget?.limit || 0;
-  const remaining = limit - monthlyExpense;
-  const percentage = limit > 0 ? (monthlyExpense / limit) * 100 : 0;
+  const limit = Math.max(0, Number(budget?.limit) || 0);
+  const expense = Math.max(0, Number(monthlyExpense) || 0);
+
+  const remaining = limit - expense;
+  const percentage = limit > 0 ? (expense / limit) * 100 : 0;
   const progressWidth = Math.min(percentage, 100);
 
   const formatCurrency = (amount) =>
@@ -11,7 +14,12 @@ function BudgetCard({ budget, monthlyExpense, month }) {
       maximumFractionDigits: 0,
     }).format(amount);
 
-  const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const monthLabel = month
+    ? new Date(`${month}-01T00:00:00`).toLocaleDateString(
+        "id-ID",
+        { month: "long", year: "numeric" }
+      )
+    : "Periode belum dipilih";
 
   let status = "Aman";
   let statusClass = "safe";
@@ -35,7 +43,10 @@ function BudgetCard({ budget, monthlyExpense, month }) {
           <h2>Anggaran Bulanan</h2>
           <p>{monthLabel}</p>
         </div>
-        <span className={`budget-status ${statusClass}`}>{status}</span>
+
+        <span className={`budget-status ${statusClass}`}>
+          {status}
+        </span>
       </div>
 
       <div className="budget-main">
@@ -44,20 +55,48 @@ function BudgetCard({ budget, monthlyExpense, month }) {
       </div>
 
       <div className="budget-progress-info">
-        <span>Pengeluaran: {formatCurrency(monthlyExpense)}</span>
+        <span>Pengeluaran: {formatCurrency(expense)}</span>
         <strong>{percentage.toFixed(1)}%</strong>
       </div>
 
-      <div className="budget-progress" role="progressbar" aria-valuenow={Math.min(percentage, 100)} aria-valuemin="0" aria-valuemax="100" aria-label="Persentase penggunaan anggaran">
-        <div className={`budget-progress-fill ${statusClass}`} style={{ width: `${progressWidth}%` }} />
+      <div
+        className="budget-progress"
+        role="progressbar"
+        aria-valuenow={Math.min(percentage, 100)}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label="Persentase penggunaan anggaran"
+      >
+        <div
+          className={`budget-progress-fill ${statusClass}`}
+          style={{ width: `${progressWidth}%` }}
+        />
       </div>
 
       <div className="budget-remaining">
         <span>Sisa Anggaran</span>
-        <strong className={remaining < 0 ? "negative" : ""}>{formatCurrency(remaining)}</strong>
+        <strong className={remaining < 0 ? "negative" : ""}>
+          {formatCurrency(remaining)}
+        </strong>
       </div>
 
-      {limit === 0 && <p className="budget-hint">Atur batas anggaran untuk mulai memantau pengeluaranmu.</p>}
+      {limit === 0 && (
+        <p className="budget-hint">
+          Atur batas anggaran untuk mulai memantau pengeluaranmu.
+        </p>
+      )}
+
+      {limit > 0 && percentage >= 80 && percentage < 100 && (
+        <p className="budget-hint">
+          Pengeluaran sudah mendekati batas anggaran bulanan.
+        </p>
+      )}
+
+      {limit > 0 && percentage >= 100 && (
+        <p className="budget-hint">
+          Pengeluaran sudah mencapai atau melewati batas anggaran.
+        </p>
+      )}
     </section>
   );
 }
