@@ -9,6 +9,7 @@ function getToday() {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
 }
 
@@ -31,6 +32,7 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
       setCategory(editingTransaction.category);
       setDate(editingTransaction.date);
       setNote(editingTransaction.note || "");
+      setError("");
     } else {
       resetForm();
     }
@@ -49,10 +51,12 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
   function handleTypeChange(value) {
     setType(value);
     setCategory("");
+    setError("");
   }
 
   function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
     const numericAmount = Number(amount);
 
@@ -76,8 +80,21 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
       return;
     }
 
-    if (!date) {
-      setError("Tanggal transaksi wajib diisi.");
+    const dateParts = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    let isValidDate = false;
+
+    if (dateParts) {
+      const year = Number(dateParts[1]);
+      const month = Number(dateParts[2]);
+      const day = Number(dateParts[3]);
+
+      const selectedDate = new Date(year, month - 1, day);
+
+      isValidDate = selectedDate.getFullYear() === year && selectedDate.getMonth() === month - 1 && selectedDate.getDate() === day;
+    }
+
+    if (!isValidDate) {
+      setError("Tanggal transaksi tidak valid.");
       return;
     }
 
@@ -90,20 +107,24 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
       note: note.trim(),
     };
 
-    if (editingTransaction) {
-      onUpdateTransaction({
-        ...editingTransaction,
-        ...transactionData,
-      });
-    } else {
-      onAddTransaction({
-        id: Date.now(),
-        ...transactionData,
-        createdAt: new Date().toISOString(),
-      });
-    }
+    try {
+      if (editingTransaction) {
+        onUpdateTransaction({
+          ...editingTransaction,
+          ...transactionData,
+        });
+      } else {
+        onAddTransaction({
+          id: Date.now(),
+          ...transactionData,
+          createdAt: new Date().toISOString(),
+        });
+      }
 
-    resetForm();
+      resetForm();
+    } catch (err) {
+      setError("Transaksi gagal disimpan. Silakan coba kembali.");
+    }
   }
 
   return (
@@ -118,29 +139,29 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
 
       <form onSubmit={handleSubmit} className="transaction-form">
         <div className="form-group">
-          <label>Nama Transaksi</label>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Contoh: Makan siang" maxLength={100} />
+          <label htmlFor="transaction-title">Nama Transaksi</label>
+          <input id="transaction-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Contoh: Makan siang" maxLength={100} />
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label>Jenis Transaksi</label>
-            <select value={type} onChange={(e) => handleTypeChange(e.target.value)}>
+            <label htmlFor="transaction-type">Jenis Transaksi</label>
+            <select id="transaction-type" value={type} onChange={(e) => handleTypeChange(e.target.value)}>
               <option value="expense">Pengeluaran</option>
               <option value="income">Pemasukan</option>
             </select>
           </div>
 
           <div className="form-group">
-            <label>Nominal (Rp)</label>
-            <input type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Contoh: 25000" />
+            <label htmlFor="transaction-amount">Nominal (Rp)</label>
+            <input id="transaction-amount" type="number" min="1" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Contoh: 25000" />
           </div>
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label>Kategori</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <label htmlFor="transaction-category">Kategori</label>
+            <select id="transaction-category" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">Pilih kategori</option>
               {categories.map((item) => (
                 <option key={item} value={item}>
@@ -151,14 +172,14 @@ function TransactionForm({ onAddTransaction, onUpdateTransaction, editingTransac
           </div>
 
           <div className="form-group">
-            <label>Tanggal</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <label htmlFor="transaction-date">Tanggal</label>
+            <input id="transaction-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
         </div>
 
         <div className="form-group">
-          <label>Catatan (Opsional)</label>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tambahkan catatan jika diperlukan..." rows="3" />
+          <label htmlFor="transaction-note">Catatan (Opsional)</label>
+          <textarea id="transaction-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tambahkan catatan jika diperlukan..." rows="3" />
         </div>
 
         {error && <p className="form-error">{error}</p>}
